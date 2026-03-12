@@ -36,10 +36,26 @@ const AiAssistantPage: React.FC = () => {
   const [applyingScheme, setApplyingScheme] = useState<any>(null);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [checkedDocs, setCheckedDocs] = useState<string[]>([]);
+  const [isMuted, setIsMuted] = useState(false);
+  const [applicationStep, setApplicationStep] = useState(1);
+  const [formData, setFormData] = useState<any>({
+    fullName: '',
+    email: '',
+    phone: '',
+    aadhaar: '',
+    income: '',
+    occupation: ''
+  });
+  const [profileDocs, setProfileDocs] = useState<{name: string, uploaded: boolean, file: File | null}[]>([
+    { name: 'Aadhaar Card', uploaded: false, file: null },
+    { name: 'Income Certificate', uploaded: false, file: null }
+  ]);
+  const [isProcessingDocs, setIsProcessingDocs] = useState(false);
   const { token, isAuthenticated } = useAuth();
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const hasStarted = useRef(false);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('appLang') || 'en';
@@ -50,7 +66,10 @@ const AiAssistantPage: React.FC = () => {
     };
     window.addEventListener('languageChange', handleLangChange);
     
-    startChat();
+    if (!hasStarted.current) {
+      hasStarted.current = true;
+      startChat();
+    }
     
     return () => window.removeEventListener('languageChange', handleLangChange);
   }, []);
@@ -65,21 +84,31 @@ const AiAssistantPage: React.FC = () => {
   const t = (translations as any)[lang];
 
   const startChat = async () => {
+    if (isAuthenticated) {
+      const hasHistory = await loadChatHistory();
+      if (hasHistory) {
+        setCurrentState(ChatState.SHOW_RESULTS);
+        return;
+      }
+    }
+
     setIsTyping(true);
     await new Promise(r => setTimeout(r, 1000));
     const greeting = t.chatbot.greeting;
+    
+    // Add greeting and WAIT for speech to finish before doing ANYTHING else
     setMessages([{ role: 'ai', text: greeting }]);
-    speak(greeting);
+    await speak(greeting);
     setIsTyping(false);
     
-    await new Promise(r => setTimeout(r, 500));
-    checkLoginStatus();
+    await new Promise(r => setTimeout(r, 1000));
+    await checkLoginStatus();
   };
 
-  const loadChatHistory = async () => {
-    if (!isAuthenticated || !token) return;
+  const loadChatHistory = async (): Promise<boolean> => {
+    if (!isAuthenticated || !token) return false;
     try {
-      const res = await fetch('http://localhost:5000/api/chats', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/chats`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -92,17 +121,19 @@ const AiAssistantPage: React.FC = () => {
             text: chat.message
           }));
           setMessages(formattedHistory);
+          return true;
         }
       }
     } catch (err) {
       console.error('Failed to load chat history:', err);
     }
+    return false;
   };
 
   const saveChatMessage = async (role: 'user' | 'ai', message: string) => {
     if (!isAuthenticated || !token) return;
     try {
-      await fetch('http://localhost:5000/api/chats', {
+      await fetch(`${import.meta.env.VITE_API_URL}/api/chats`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -115,35 +146,83 @@ const AiAssistantPage: React.FC = () => {
     }
   };
 
-  const checkLoginStatus = () => {
+  const saveUserProfile = async (profile: any) => {
+    if (!isAuthenticated || !token) return;
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          aadhar_number: profile.aadhar_number,
+          age: profile.age,
+          gender: profile.gender,
+          state: profile.state,
+          occupation: profile.occupation,
+          income: profile.income,
+          education: profile.education
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Update local storage user object
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        localStorage.setItem('user', JSON.stringify({ ...currentUser, ...data.user }));
+        window.dispatchEvent(new Event('storage')); // Notify other components
+      }
+    } catch (err) {
+      console.error('Failed to save user profile:', err);
+    }
+  };
+
+  const checkLoginStatus = async () => {
     if (isAuthenticated) {
-      loadChatHistory();
-      addAiMessage(t.chatbot.profile_prompt, [t.chatbot.use_profile, t.chatbot.enter_manually]);
-      setCurrentState(ChatState.ASK_USE_PROFILE);
+      const hasHistory = await loadChatHistory();
+      if (!hasHistory) {
+        await addAiMessage(t.chatbot.profile_prompt, [t.chatbot.use_profile, t.chatbot.enter_manually]);
+        setCurrentState(ChatState.ASK_USE_PROFILE);
+      } else {
+        // If history exists, we might still want to ask if they want to run eligibility or resume
+        // For now, just set the state to something neutral or allow them to continue
+        setCurrentState(ChatState.SHOW_RESULTS); 
+      }
     } else {
-      addAiMessage(t.chatbot.login_prompt, ["Login", "Continue as Guest"]);
+      await addAiMessage(t.chatbot.login_prompt, ["Login", "Continue as Guest"]);
       setCurrentState(ChatState.CHECK_LOGIN);
     }
   };
 
-  const addAiMessage = (text: string, options?: string[]) => {
+  const addAiMessage = async (text: string, options?: string[]) => {
     setIsTyping(true);
-    setTimeout(() => {
-      setMessages(prev => [...prev, { role: 'ai', text, options }]);
-      saveChatMessage('ai', text);
-      speak(text);
-      setIsTyping(false);
-    }, 1500);
+    await new Promise(r => setTimeout(r, 1500));
+    setMessages(prev => [...prev, { role: 'ai', text, options }]);
+    saveChatMessage('ai', text);
+    await speak(text);
+    setIsTyping(false);
   };
 
   const speak = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : 'en-IN';
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+    return new Promise<void>((resolve) => {
+      if (!('speechSynthesis' in window) || isMuted) {
+        resolve();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : 'en-IN';
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        resolve();
+      };
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+        resolve();
+      };
+      window.speechSynthesis.speak(utterance);
+    });
   };
 
   const toggleVoiceInput = () => {
@@ -203,8 +282,8 @@ const AiAssistantPage: React.FC = () => {
         if (input.toLowerCase().includes('login')) {
           window.location.href = '/login';
         } else {
-          addAiMessage(t.chatbot.ask_name);
-          setCurrentState(ChatState.ASK_NAME);
+          addAiMessage(t.chatbot.ask_upload_docs);
+          setCurrentState(ChatState.UPLOAD_DOCUMENTS);
         }
         break;
 
@@ -216,9 +295,14 @@ const AiAssistantPage: React.FC = () => {
           setCurrentState(ChatState.PROCESS_ELIGIBILITY);
           runEligibility(session);
         } else {
-          addAiMessage(t.chatbot.ask_name);
-          setCurrentState(ChatState.ASK_NAME);
+          addAiMessage(t.chatbot.ask_upload_docs);
+          setCurrentState(ChatState.UPLOAD_DOCUMENTS);
         }
+        break;
+
+      case ChatState.UPLOAD_DOCUMENTS:
+        // This state is primarily handled via the UI on the right
+        addAiMessage("Please upload the required documents on the right so I can process your eligibility.");
         break;
 
       case ChatState.ASK_NAME:
@@ -253,8 +337,26 @@ const AiAssistantPage: React.FC = () => {
         break;
 
       case ChatState.ASK_EDUCATION:
-        const finalProfile = { ...userProfile, education: input, category: "General" };
+        setUserProfile({ ...userProfile, education: input });
+        addAiMessage(t.chatbot.ask_state);
+        setCurrentState(ChatState.ASK_STATE);
+        break;
+
+      case ChatState.ASK_STATE:
+        setUserProfile({ ...userProfile, state: input });
+        addAiMessage(t.chatbot.ask_aadhar);
+        setCurrentState(ChatState.ASK_AADHAR);
+        break;
+
+      case ChatState.ASK_AADHAR:
+        const finalProfile = { ...userProfile, aadhar_number: input, category: "General" };
         setUserProfile(finalProfile);
+        
+        // Save profile to backend if authenticated
+        if (isAuthenticated && token) {
+          saveUserProfile(finalProfile);
+        }
+
         addAiMessage(t.chatbot.processing);
         setCurrentState(ChatState.PROCESS_ELIGIBILITY);
         runEligibility(finalProfile);
@@ -304,7 +406,47 @@ const AiAssistantPage: React.FC = () => {
     setShowApplicationForm(false);
     setApplyingScheme(null);
     setCheckedDocs([]); // Reset checklists
+    setApplicationStep(1); // Reset steps
     addAiMessage("No problem. I've brought back the list of eligible schemes for you.");
+  };
+
+  const handleProfileDocUpload = (index: number, file: File) => {
+    const newDocs = [...profileDocs];
+    newDocs[index] = { ...newDocs[index], uploaded: true, file };
+    setProfileDocs(newDocs);
+  };
+
+  const processProfileDocuments = async () => {
+    if (profileDocs.some(d => !d.uploaded)) {
+      alert("Please upload all required documents.");
+      return;
+    }
+
+    setIsProcessingDocs(true);
+    addAiMessage(t.chatbot.processing_docs);
+    
+    // Simulate extraction
+    await new Promise(r => setTimeout(r, 3000));
+    
+    const extractedProfile = {
+      fullName: "Karthick Kumar",
+      name: "Karthick Kumar",
+      age: 28,
+      gender: "Male",
+      occupation: "Self-Employed",
+      income: 450000,
+      state: "Tamil Nadu",
+      education: "Graduate",
+      aadhar_number: "123456789012"
+    };
+    
+    setUserProfile(extractedProfile);
+    setIsProcessingDocs(false);
+    addAiMessage(t.chatbot.docs_processed);
+    
+    await new Promise(r => setTimeout(r, 1500));
+    setCurrentState(ChatState.PROCESS_ELIGIBILITY);
+    runEligibility(extractedProfile);
   };
 
   const toggleDoc = (docTitle: string) => {
@@ -314,28 +456,34 @@ const AiAssistantPage: React.FC = () => {
   };
 
   return (
-    <div className="pt-16 h-screen bg-slate-950 dark:bg-slate-950 light:bg-slate-50 flex flex-col md:flex-row overflow-hidden transition-colors">
+    <div className="pt-16 h-screen bg-background flex flex-col md:flex-row overflow-hidden transition-colors duration-300">
       {/* Left Side: Chat Interface */}
-      <div className="w-full md:w-1/2 flex flex-col border-r border-white/5 dark:border-white/5 light:border-slate-200 bg-slate-900/30 dark:bg-slate-900/30 light:bg-white h-full">
-        <div className="p-6 border-b border-white/5 dark:border-white/5 light:border-slate-200 flex items-center justify-between bg-slate-900/50 dark:bg-slate-900/50 light:bg-white backdrop-blur-md z-10">
+      <div className="w-full md:w-1/2 flex flex-col border-r border-border bg-foreground/[0.02] h-full">
+        <div className="p-6 border-b border-border flex items-center justify-between bg-card/50 backdrop-blur-md z-10 transition-colors duration-300">
           <div className="flex items-center space-x-4">
             <div className="w-12 h-12 bg-cyan-500 rounded-2xl flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.3)]">
               <Bot className="text-white w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white dark:text-white light:text-slate-900 tracking-tight">{t.assistant.title}</h1>
+              <h1 className="text-xl font-bold text-foreground tracking-tight">{t.assistant.title}</h1>
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                <span className="text-slate-400 dark:text-slate-400 light:text-slate-500 text-xs font-medium">AI Agent Active</span>
+                <span className="text-foreground/40 text-xs font-medium">AI Agent Active</span>
               </div>
             </div>
           </div>
           <div className="flex items-center space-x-2">
             <button 
-              onClick={() => window.speechSynthesis.cancel()}
-              className="p-2 rounded-xl bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-400 hover:text-white dark:hover:text-white light:hover:text-slate-900 transition-all"
+              onClick={() => {
+                setIsMuted(!isMuted);
+                window.speechSynthesis.cancel();
+              }}
+              className={`p-2 rounded-xl transition-all ${
+                isMuted ? 'bg-red-500/10 text-red-500' : 'bg-foreground/5 text-foreground/40 hover:text-foreground hover:bg-foreground/10'
+              }`}
+              title={isMuted ? "Unmute" : "Mute"}
             >
-              {isSpeaking ? <Volume2 className="w-5 h-5 text-cyan-400" /> : <VolumeX className="w-5 h-5" />}
+              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className={`w-5 h-5 ${isSpeaking ? 'text-cyan-500' : ''}`} />}
             </button>
           </div>
         </div>
@@ -350,14 +498,14 @@ const AiAssistantPage: React.FC = () => {
             >
               <div className={`flex max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'} items-start gap-3`}>
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                  msg.role === 'user' ? 'bg-slate-800 dark:bg-slate-800 light:bg-slate-200 text-slate-400' : 'bg-cyan-500 text-white'
+                  msg.role === 'user' ? 'bg-foreground/10 text-foreground/40' : 'bg-cyan-500 text-white'
                 }`}>
                   {msg.role === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
                 </div>
                 <div className={`rounded-2xl px-5 py-3 text-sm leading-relaxed ${
                   msg.role === 'user' 
                     ? 'bg-cyan-500 text-white rounded-tr-none shadow-lg' 
-                    : 'bg-slate-800 dark:bg-slate-800 light:bg-white text-slate-200 dark:text-slate-200 light:text-slate-800 rounded-tl-none border border-white/5 dark:border-white/5 light:border-slate-200'
+                    : 'bg-card text-foreground rounded-tl-none border border-border shadow-sm'
                 }`}>
                   {msg.text}
                   {msg.options && (
@@ -366,7 +514,7 @@ const AiAssistantPage: React.FC = () => {
                         <button
                           key={i}
                           onClick={() => handleSend(opt)}
-                          className="px-4 py-1.5 bg-white/10 dark:bg-white/10 light:bg-slate-100 hover:bg-white/20 dark:hover:bg-white/20 light:hover:bg-slate-200 rounded-full text-xs font-medium transition-all border border-white/10 dark:border-white/10 light:border-slate-200 text-slate-200 dark:text-slate-200 light:text-slate-800"
+                          className="px-4 py-1.5 bg-foreground/5 hover:bg-foreground/10 rounded-full text-xs font-medium transition-all border border-border text-foreground/70"
                         >
                           {opt}
                         </button>
@@ -382,8 +530,8 @@ const AiAssistantPage: React.FC = () => {
               <div className="w-8 h-8 rounded-lg bg-cyan-500 text-white flex items-center justify-center">
                 <Bot className="w-5 h-5" />
               </div>
-              <div className="bg-slate-800 dark:bg-slate-800 light:bg-white text-slate-400 dark:text-slate-400 light:text-slate-500 rounded-2xl rounded-tl-none px-5 py-3 text-xs border border-white/5 dark:border-white/5 light:border-slate-200 flex items-center space-x-3">
-                <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+              <div className="bg-card text-foreground/40 rounded-2xl rounded-tl-none px-5 py-3 text-xs border border-border flex items-center space-x-3 shadow-sm">
+                <Loader2 className="w-4 h-4 animate-spin text-cyan-500" />
                 <span>{t.chatbot.typing}</span>
               </div>
             </div>
@@ -391,14 +539,14 @@ const AiAssistantPage: React.FC = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="p-6 bg-slate-900/50 dark:bg-slate-900/50 light:bg-white border-t border-white/5 dark:border-white/5 light:border-slate-200 transition-colors">
+        <div className="p-6 bg-card/50 border-t border-border transition-colors duration-300">
           {showApplicationForm && (
             <div className="mb-4 p-3 bg-cyan-500/10 border border-cyan-500/20 rounded-xl flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
-                <span className="text-xs text-cyan-400 font-bold">Assisting with: {applyingScheme.name}</span>
+                <Sparkles className="w-4 h-4 text-cyan-500" />
+                <span className="text-xs text-cyan-500 font-bold">Assisting with: {applyingScheme.name}</span>
               </div>
-              <button onClick={handleBackToSchemes} className="text-slate-500 hover:text-white dark:hover:text-white light:hover:text-slate-900 flex items-center space-x-1 text-xs font-medium">
+              <button onClick={handleBackToSchemes} className="text-foreground/40 hover:text-foreground flex items-center space-x-1 text-xs font-medium transition-colors">
                 <ArrowLeft className="w-3 h-3" />
                 <span>Back to Schemes</span>
               </button>
@@ -411,13 +559,13 @@ const AiAssistantPage: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSend()}
               placeholder={t.chatbot.input_placeholder}
-              className="w-full bg-slate-800 dark:bg-slate-800 light:bg-slate-100 border border-white/10 dark:border-white/10 light:border-slate-200 rounded-2xl py-4 pl-6 pr-24 text-white dark:text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-500/50 transition-all shadow-inner"
+              className="w-full bg-foreground/5 border border-border rounded-2xl py-4 pl-6 pr-24 text-foreground placeholder-foreground/20 focus:outline-none focus:border-cyan-500/50 transition-all shadow-inner"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center space-x-2">
               <button
                 onClick={toggleVoiceInput}
                 className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                  isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-slate-700 dark:bg-slate-700 light:bg-slate-200 text-slate-400 dark:text-slate-400 light:text-slate-600 hover:text-white dark:hover:text-white light:hover:text-slate-900'
+                  isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-foreground/5 text-foreground/40 hover:text-foreground hover:bg-foreground/10'
                 }`}
               >
                 {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -433,10 +581,84 @@ const AiAssistantPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Side: Content Area (Schemes or Application Form) */}
-      <div className="w-full md:w-1/2 bg-slate-950 dark:bg-slate-950 light:bg-slate-50 overflow-y-auto custom-scrollbar h-full transition-colors">
+      {/* Right Side: Content Area (Schemes, Application Form, or Doc Upload) */}
+      <div className="w-full md:w-1/2 bg-background overflow-y-auto custom-scrollbar h-full transition-colors duration-300">
         <AnimatePresence mode="wait">
-          {!showApplicationForm ? (
+          {currentState === ChatState.UPLOAD_DOCUMENTS ? (
+            <motion.div
+              key="upload-profile"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="p-8"
+            >
+              <div className="mb-10">
+                <h2 className="text-2xl font-bold text-foreground mb-2 flex items-center space-x-3">
+                  <FileText className="w-6 h-6 text-cyan-500" />
+                  <span>Profile Document Checklist</span>
+                </h2>
+                <p className="text-foreground/40 text-sm">Please upload the following documents to help me analyze your eligibility.</p>
+              </div>
+
+              <div className="space-y-6">
+                {profileDocs.map((doc, i) => (
+                  <div key={i} className="bg-card border border-border rounded-3xl p-6 transition-all group relative overflow-hidden">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${doc.uploaded ? 'bg-emerald-500/10 text-emerald-500' : 'bg-cyan-500/10 text-cyan-500'}`}>
+                          {doc.uploaded ? <CheckCircle2 className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-foreground">{doc.name}</h3>
+                          <p className="text-xs text-foreground/40">{doc.uploaded ? (doc.file?.name || 'Uploaded') : 'Not uploaded yet'}</p>
+                        </div>
+                      </div>
+                      {!doc.uploaded && (
+                        <button 
+                          onClick={() => {
+                            const input = document.createElement('input');
+                            input.type = 'file';
+                            input.accept = 'application/pdf';
+                            input.onchange = (e: any) => {
+                              if (e.target.files?.[0]) {
+                                handleProfileDocUpload(i, e.target.files[0]);
+                              }
+                            };
+                            input.click();
+                          }}
+                          className="px-4 py-2 bg-cyan-500 text-white rounded-xl font-bold text-xs hover:bg-cyan-400 transition-all shadow-md"
+                        >
+                          Upload PDF
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                <button
+                  onClick={processProfileDocuments}
+                  disabled={profileDocs.some(d => !d.uploaded) || isProcessingDocs}
+                  className={`w-full py-4 rounded-2xl font-bold transition-all shadow-lg flex items-center justify-center space-x-2 ${
+                    profileDocs.some(d => !d.uploaded) || isProcessingDocs
+                      ? 'bg-foreground/5 text-foreground/20 cursor-not-allowed border border-border'
+                      : 'bg-cyan-500 text-white hover:bg-cyan-400'
+                  }`}
+                >
+                  {isProcessingDocs ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Processing Documents...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      <span>Extract & Analyze Eligibility</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          ) : !showApplicationForm ? (
             <motion.div
               key="schemes"
               initial={{ opacity: 0, x: 20 }}
@@ -445,11 +667,11 @@ const AiAssistantPage: React.FC = () => {
               className="p-8"
             >
               <div className="mb-10">
-                <h2 className="text-2xl font-bold text-white dark:text-white light:text-slate-900 mb-2 flex items-center space-x-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                <h2 className="text-2xl font-bold text-foreground mb-2 flex items-center space-x-3">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
                   <span>{t.assistant.eligibility_results}</span>
                 </h2>
-                <p className="text-slate-400 dark:text-slate-400 light:text-slate-500 text-sm">{recommendations.length > 0 ? `We found ${recommendations.length} matches for your profile.` : t.assistant.no_results}</p>
+                <p className="text-foreground/40 text-sm">{recommendations.length > 0 ? `We found ${recommendations.length} matches for your profile.` : t.assistant.no_results}</p>
               </div>
 
               <div className="space-y-6">
@@ -460,22 +682,22 @@ const AiAssistantPage: React.FC = () => {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.1 }}
-                      className="bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/5 dark:border-white/5 light:border-slate-200 rounded-3xl p-6 hover:border-cyan-500/30 transition-all group relative overflow-hidden"
+                      className="bg-card border border-border rounded-3xl p-6 hover:border-cyan-500/30 transition-all group relative overflow-hidden"
                     >
                       <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 -mr-16 -mt-16 rounded-full blur-2xl group-hover:bg-cyan-500/10 transition-all"></div>
                       
                       <div className="flex items-center justify-between mb-4">
-                        <span className="px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-[10px] font-bold uppercase tracking-widest border border-cyan-500/20">
+                        <span className="px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-500 text-[10px] font-bold uppercase tracking-widest border border-cyan-500/20">
                           {scheme.category}
                         </span>
-                        <div className="flex items-center space-x-1 text-emerald-400 text-xs font-bold">
+                        <div className="flex items-center space-x-1 text-emerald-500 text-xs font-bold">
                           <CheckCircle2 className="w-4 h-4" />
                           <span>{scheme.score}% Match</span>
                         </div>
                       </div>
 
-                      <h3 className="text-xl font-bold text-white dark:text-white light:text-slate-900 mb-3 group-hover:text-cyan-400 transition-colors">{scheme.name}</h3>
-                      <p className="text-slate-400 dark:text-slate-400 light:text-slate-500 text-sm mb-6 leading-relaxed">{scheme.description}</p>
+                      <h3 className="text-xl font-bold text-foreground mb-3 group-hover:text-cyan-500 transition-colors">{scheme.name}</h3>
+                      <p className="text-foreground/50 text-sm mb-6 leading-relaxed">{scheme.description}</p>
 
                       <div className="flex flex-col sm:flex-row gap-3">
                         <button 
@@ -489,7 +711,7 @@ const AiAssistantPage: React.FC = () => {
                           href={scheme.application_link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-6 py-3 bg-white/5 dark:bg-white/5 light:bg-slate-100 text-white dark:text-white light:text-slate-900 rounded-xl font-bold text-sm border border-white/10 dark:border-white/10 light:border-slate-200 hover:bg-white/10 transition-all flex items-center justify-center space-x-2"
+                          className="px-6 py-3 bg-foreground/5 text-foreground rounded-xl font-bold text-sm border border-border hover:bg-foreground/10 transition-all flex items-center justify-center space-x-2"
                         >
                           <span>Official Link</span>
                           <ExternalLink className="w-4 h-4" />
@@ -499,10 +721,10 @@ const AiAssistantPage: React.FC = () => {
                   ))
                 ) : (
                   <div className="py-20 text-center flex flex-col items-center">
-                    <div className="w-20 h-20 bg-slate-900 dark:bg-slate-900 light:bg-white rounded-3xl flex items-center justify-center mb-6 border border-white/5 dark:border-white/5 light:border-slate-200">
-                      <Sparkles className="w-10 h-10 text-slate-700" />
+                    <div className="w-20 h-20 bg-card rounded-3xl flex items-center justify-center mb-6 border border-border shadow-sm">
+                      <Sparkles className="w-10 h-10 text-foreground/20" />
                     </div>
-                    <p className="text-slate-500 dark:text-slate-500 light:text-slate-400 max-w-xs mx-auto">{t.assistant.no_results}</p>
+                    <p className="text-foreground/40 max-w-xs mx-auto">{t.assistant.no_results}</p>
                   </div>
                 )}
               </div>
@@ -517,99 +739,195 @@ const AiAssistantPage: React.FC = () => {
             >
               <div className="mb-8 flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold text-white dark:text-white light:text-slate-900 mb-1">Application Portal</h2>
-                  <p className="text-slate-400 dark:text-slate-400 light:text-slate-500 text-sm">Applying for: <span className="text-cyan-400 font-bold">{applyingScheme.name}</span></p>
+                  <h2 className="text-2xl font-bold text-foreground mb-1">Application Portal</h2>
+                  <p className="text-foreground/40 text-sm">Applying for: <span className="text-cyan-500 font-bold">{applyingScheme.name}</span></p>
                 </div>
-                <button onClick={handleBackToSchemes} className="p-2 rounded-full bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-400 hover:text-white dark:hover:text-white light:hover:text-slate-900">
+                <button onClick={handleBackToSchemes} className="p-2 rounded-full bg-foreground/5 text-foreground/40 hover:text-foreground">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-8">
                 {/* Progress Bar */}
-                <div className="bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/5 dark:border-white/5 light:border-slate-200 rounded-2xl p-4 transition-colors">
+                <div className="bg-card border border-border rounded-2xl p-4 transition-colors duration-300">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] text-slate-500 dark:text-slate-500 light:text-slate-400 uppercase tracking-widest font-bold">Application Progress</span>
-                    <span className="text-xs text-cyan-400 font-bold">Step 1 of 4</span>
+                    <span className="text-[10px] text-foreground/40 uppercase tracking-widest font-bold">Application Progress</span>
+                    <span className="text-xs text-cyan-500 font-bold">Step {applicationStep} of 4</span>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-800 dark:bg-slate-800 light:bg-slate-100 rounded-full overflow-hidden">
-                    <div className="w-1/4 h-full bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]"></div>
+                  <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)] transition-all duration-500" 
+                      style={{ width: `${(applicationStep / 4) * 100}%` }}
+                    ></div>
                   </div>
                 </div>
 
                 {/* Application Form Simulation */}
-                <div className="bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/5 dark:border-white/5 light:border-slate-200 rounded-3xl p-8 space-y-6 transition-colors">
-                  <div className="flex items-center space-x-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-cyan-400" />
-                    </div>
-                    <h3 className="text-lg font-bold text-white dark:text-white light:text-slate-900">Document Checklist</h3>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    {applyingScheme.documents_required.map((doc: string, i: number) => {
-                      const isChecked = checkedDocs.includes(doc);
-                      return (
-                        <div 
-                          key={i} 
-                          onClick={() => toggleDoc(doc)}
-                          className={`flex items-center space-x-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                            isChecked 
-                              ? 'bg-cyan-500/10 border-cyan-500/30' 
-                              : 'bg-white/5 dark:bg-white/5 light:bg-slate-50 border-white/5 dark:border-white/5 light:border-slate-200 hover:border-white/10'
-                          }`}
-                        >
-                          <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
-                            isChecked 
-                              ? 'bg-emerald-500 border-emerald-500' 
-                              : 'border-white/20 dark:border-white/20 light:border-slate-300'
-                          }`}>
-                            <CheckCircle2 className={`w-3 h-3 text-white transition-opacity ${isChecked ? 'opacity-100' : 'opacity-0'}`} />
-                          </div>
-                          <span className={`text-sm transition-colors ${
-                            isChecked
-                              ? 'text-white dark:text-white light:text-slate-900 font-medium'
-                              : 'text-slate-300 dark:text-slate-300 light:text-slate-700'
-                          }`}>{doc}</span>
+                {/* Application Steps */}
+                <div className="bg-card border border-border rounded-3xl p-8 space-y-6 transition-colors duration-300">
+                  {applicationStep === 1 && (
+                    <div className="space-y-6">
+                      <div className="flex items-center space-x-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
+                          <FileText className="w-5 h-5 text-cyan-500" />
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="pt-6 border-t border-white/5 dark:border-white/5 light:border-slate-200">
-                    <h4 className="text-sm font-bold text-white dark:text-white light:text-slate-900 mb-4">Verify Identity</h4>
-                    <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center space-x-4">
-                      <ShieldCheck className="w-8 h-8 text-emerald-400" />
-                      <div>
-                        <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Aadhaar Verified</div>
-                        <div className="text-[10px] text-emerald-400/70">Your identity has been auto-verified via your profile.</div>
+                        <h3 className="text-lg font-bold text-foreground">Step 1: Document Checklist</h3>
+                      </div>
+                      <div className="space-y-3">
+                        {applyingScheme.documents_required.map((doc: string, i: number) => {
+                          const isChecked = checkedDocs.includes(doc);
+                          return (
+                            <div 
+                              key={i} 
+                              onClick={() => toggleDoc(doc)}
+                              className={`flex items-center space-x-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                                isChecked ? 'bg-cyan-500/10 border-cyan-500/30' : 'bg-foreground/[0.02] border-border hover:bg-foreground/5'
+                              }`}
+                            >
+                              <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                                isChecked ? 'bg-emerald-500 border-emerald-500' : 'border-foreground/20'
+                              }`}>
+                                <CheckCircle2 className={`w-3 h-3 text-white transition-opacity ${isChecked ? 'opacity-100' : 'opacity-0'}`} />
+                              </div>
+                              <span className={`text-sm ${isChecked ? 'text-foreground font-medium' : 'text-foreground/60'}`}>{doc}</span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="pt-6">
+                  {applicationStep === 2 && (
+                    <div className="space-y-6">
+                      <div className="flex items-center space-x-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
+                          <User className="w-5 h-5 text-cyan-500" />
+                        </div>
+                        <h3 className="text-lg font-bold text-foreground">Step 2: Personal Details</h3>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4">
+                        <input
+                          type="text"
+                          placeholder="Full Name"
+                          value={formData.fullName}
+                          onChange={(e) => setFormData({...formData, fullName: e.target.value})}
+                          className="w-full bg-foreground/5 border border-border rounded-xl p-3 text-sm focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="email"
+                          placeholder="Email Address"
+                          value={formData.email}
+                          onChange={(e) => setFormData({...formData, email: e.target.value})}
+                          className="w-full bg-foreground/5 border border-border rounded-xl p-3 text-sm focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Phone Number"
+                          value={formData.phone}
+                          onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                          className="w-full bg-foreground/5 border border-border rounded-xl p-3 text-sm focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="password"
+                          placeholder="Last 4 digits of Aadhaar"
+                          maxLength={4}
+                          value={formData.aadhaar}
+                          onChange={(e) => setFormData({...formData, aadhaar: e.target.value})}
+                          className="w-full bg-foreground/5 border border-border rounded-xl p-3 text-sm focus:outline-none focus:border-cyan-500"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {applicationStep === 3 && (
+                    <div className="space-y-6">
+                      <div className="flex items-center space-x-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
+                          <ShieldCheck className="w-5 h-5 text-cyan-500" />
+                        </div>
+                        <h3 className="text-lg font-bold text-foreground">Step 3: Eligibility Sync</h3>
+                      </div>
+                      <div className="p-4 bg-cyan-500/5 border border-cyan-500/10 rounded-2xl space-y-4">
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-foreground/60">Annual Income</span>
+                          <span className="text-foreground font-bold">₹{userProfile.income || 0}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-foreground/60">Occupation</span>
+                          <span className="text-foreground font-bold">{userProfile.occupation || 'N/A'}</span>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-foreground/40 italic">I've synced these details from our earlier conversation to save you time.</p>
+                    </div>
+                  )}
+
+                  {applicationStep === 4 && (
+                    <div className="space-y-6">
+                      <div className="flex items-center space-x-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                        </div>
+                        <h3 className="text-lg font-bold text-foreground">Step 4: Review & Submit</h3>
+                      </div>
+                      <div className="space-y-3 bg-foreground/[0.02] p-4 rounded-2xl border border-border">
+                        <div className="text-xs">
+                          <span className="text-foreground/40">Scheme:</span> 
+                          <span className="ml-2 font-bold text-cyan-500">{applyingScheme.name}</span>
+                        </div>
+                        <div className="text-xs">
+                          <span className="text-foreground/40">Applicant:</span> 
+                          <span className="ml-2 font-medium">{formData.fullName}</span>
+                        </div>
+                        <div className="text-xs">
+                          <span className="text-foreground/40">Contact:</span> 
+                          <span className="ml-2 font-medium">{formData.phone}</span>
+                        </div>
+                        <div className="text-xs">
+                          <span className="text-foreground/40">Status:</span> 
+                          <span className="ml-2 font-bold text-emerald-500">Ready to Submit</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-6 border-t border-border flex gap-3">
+                    {applicationStep > 1 && (
+                      <button 
+                        onClick={() => setApplicationStep(applicationStep - 1)}
+                        className="flex-1 py-4 bg-foreground/5 text-foreground rounded-2xl font-bold hover:bg-foreground/10 transition-all border border-border"
+                      >
+                        Back
+                      </button>
+                    )}
                     <button 
                       onClick={() => {
-                        alert("Application simulated successfully! Your eligibility documents are valid.");
-                        handleBackToSchemes();
+                        if (applicationStep < 4) {
+                          setApplicationStep(applicationStep + 1);
+                        } else {
+                          alert("Congratulations! Your application has been submitted successfully.");
+                          handleBackToSchemes();
+                        }
                       }}
-                      className="w-full py-4 bg-cyan-500 text-white rounded-2xl font-bold hover:bg-cyan-400 transition-all shadow-lg flex items-center justify-center space-x-2"
+                      className="flex-[2] py-4 bg-cyan-500 text-white rounded-2xl font-bold hover:bg-cyan-400 transition-all shadow-lg flex items-center justify-center space-x-2"
                     >
-                      <span>Proceed to Next Step</span>
+                      <span>{applicationStep === 4 ? "Submit Application" : "Proceed to Next Step"}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
                 {/* AI Help Card */}
-                <div className="bg-slate-900/50 dark:bg-slate-900/50 light:bg-white border border-cyan-500/20 rounded-3xl p-6 flex items-start space-x-4 transition-colors">
+                <div className="bg-card border border-cyan-500/20 rounded-3xl p-6 flex items-start space-x-4 transition-colors duration-300">
                   <div className="w-10 h-10 rounded-full bg-cyan-500 flex items-center justify-center flex-shrink-0">
                     <Bot className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white dark:text-white light:text-slate-900 mb-1">AI Assistant Tip</h4>
-                    <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-500 leading-relaxed">
-                      Make sure your mobile number is linked to your Aadhaar for OTP verification in the next step. If you need help, just ask me!
+                    <h4 className="text-sm font-bold text-foreground mb-1">AI Assistant Tip</h4>
+                    <p className="text-xs text-foreground/40 leading-relaxed">
+                      {applicationStep === 1 && "Start by checking the required documents. If you have them ready, check the boxes to proceed."}
+                      {applicationStep === 2 && "We need some basic info to pre-fill your application. We'll only use your Aadhaar for identity verification."}
+                      {applicationStep === 3 && "I've matched these details from our chat. Re-verifying them ensures your application is accurate."}
+                      {applicationStep === 4 && "Almost there! Review your details. Once submitted, your application will be sent to the local welfare department."}
                     </p>
                   </div>
                 </div>

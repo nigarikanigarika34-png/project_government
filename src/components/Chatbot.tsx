@@ -232,34 +232,34 @@ const Chatbot: React.FC = () => {
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className={`bg-slate-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
+            className={`bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
               isMinimized ? 'h-16 w-72' : 'h-[500px] w-[350px] sm:w-[400px]'
             }`}
           >
             {/* Header */}
-            <div className="bg-slate-800 p-4 flex items-center justify-between border-b border-white/5">
+            <div className="bg-foreground/5 p-4 flex items-center justify-between border-b border-border">
               <div className="flex items-center space-x-3">
                 <div className="w-8 h-8 bg-cyan-500 rounded-full flex items-center justify-center">
                   <Bot className="text-white w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-white text-sm font-semibold">GovAssist AI</h3>
+                  <h3 className="text-foreground text-sm font-semibold">GovAssist AI</h3>
                   <div className="flex items-center space-x-1">
                     <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                    <span className="text-slate-400 text-[10px]">Online</span>
+                    <span className="text-foreground/40 text-[10px]">Online</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center space-x-2">
                 <button 
                   onClick={() => setIsMinimized(!isMinimized)}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="p-1.5 rounded-lg hover:bg-foreground/10 text-foreground/40 hover:text-foreground transition-all"
                 >
                   {isMinimized ? <Maximize2 className="w-4 h-4" /> : <Minimize2 className="w-4 h-4" />}
                 </button>
                 <button 
                   onClick={() => setIsOpen(false)}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="p-1.5 rounded-lg hover:bg-foreground/10 text-foreground/40 hover:text-foreground transition-all"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -269,13 +269,13 @@ const Chatbot: React.FC = () => {
             {!isMinimized && (
               <>
                 {/* Messages */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-foreground/10 scrollbar-track-transparent">
                   {messages.map((msg, idx) => (
                     <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
                         msg.role === 'user' 
-                          ? 'bg-cyan-500 text-white rounded-tr-none' 
-                          : 'bg-slate-800 text-slate-200 rounded-tl-none border border-white/5'
+                          ? 'bg-cyan-500 text-white rounded-tr-none shadow-md' 
+                          : 'bg-foreground/5 text-foreground rounded-tl-none border border-border shadow-sm'
                       }`}>
                         {msg.text}
                         {msg.options && (
@@ -284,7 +284,7 @@ const Chatbot: React.FC = () => {
                               <button
                                 key={i}
                                 onClick={() => handleOptionClick(opt)}
-                                className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-full text-xs transition-colors border border-white/10"
+                                className="px-3 py-1 bg-foreground/5 hover:bg-foreground/10 rounded-full text-xs transition-colors border border-border text-foreground/70"
                               >
                                 {opt}
                               </button>
@@ -296,8 +296,8 @@ const Chatbot: React.FC = () => {
                   ))}
                   {isTyping && (
                     <div className="flex justify-start">
-                      <div className="bg-slate-800 text-slate-400 rounded-2xl rounded-tl-none px-4 py-2 text-xs border border-white/5 flex items-center space-x-2">
-                        <Loader2 className="w-3 h-3 animate-spin" />
+                      <div className="bg-foreground/5 text-foreground/40 rounded-2xl rounded-tl-none px-4 py-2 text-xs border border-border flex items-center space-x-2 shadow-sm">
+                        <Loader2 className="w-3 h-3 animate-spin text-cyan-500" />
                         <span>{t.typing}</span>
                       </div>
                     </div>
@@ -306,7 +306,7 @@ const Chatbot: React.FC = () => {
                 </div>
 
                 {/* Input */}
-                <div className="p-4 border-t border-white/5 bg-slate-900/50">
+                <div className="p-4 border-t border-border bg-foreground/[0.02]">
                   <div className="relative">
                     <input
                       type="text"
@@ -314,11 +314,11 @@ const Chatbot: React.FC = () => {
                       onChange={(e) => setInput(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                       placeholder="Type your message..."
-                      className="w-full bg-slate-800 border border-white/10 rounded-full py-2 pl-4 pr-12 text-sm text-white focus:outline-none focus:border-cyan-500/50 transition-all"
+                      className="w-full bg-foreground/5 border border-border rounded-full py-2.5 pl-4 pr-12 text-sm text-foreground focus:outline-none focus:border-cyan-500/50 transition-all placeholder-foreground/20"
                     />
                     <button
                       onClick={() => handleSend()}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-cyan-500 rounded-full flex items-center justify-center text-white hover:bg-cyan-400 transition-all"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 bg-cyan-500 rounded-full flex items-center justify-center text-white hover:bg-cyan-400 transition-all shadow-lg"
                     >
                       <Send className="w-4 h-4" />
                     </button>
@@ -333,12 +333,12 @@ const Chatbot: React.FC = () => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95 ${
-          isOpen ? 'bg-slate-800 text-white rotate-90' : 'bg-cyan-500 text-white'
+          isOpen ? 'bg-card text-foreground rotate-90 border border-border' : 'bg-cyan-500 text-white'
         }`}
       >
         {isOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
         {!isOpen && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-slate-950 animate-bounce"></span>
+          <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-background animate-bounce"></span>
         )}
       </button>
     </div>

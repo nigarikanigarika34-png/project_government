@@ -132,8 +132,13 @@
       "ask_income_prompt": "What is your annual family income?",
       "ask_occupation": "What is your occupation?",
       "ask_education": "What is your highest education level?",
+      "ask_aadhar": "Please enter your 12-digit Aadhaar number for identity verification.",
+      "invalid_aadhar": "The Aadhaar number you entered is invalid. Please enter exactly 12 digits.",
       "analysis_complete": "Analysis complete! I found {count} schemes you are eligible for. You can see them on the right side of your screen.",
       "apply_help": "Excellent choice! I've opened the application portal for **{name}** on the right side. I'll guide you through each step. First, please review the required documents listed there.",
+      "ask_upload_docs": "To determine your eligibility accurately, please upload your Aadhaar card and Income Certificate in the checklist on the right. I'll analyze them for you.",
+      "processing_docs": "I'm analyzing your documents to extract your profile information...",
+      "docs_processed": "I've successfully processed your documents! I've updated your profile and I'm now running the eligibility analysis.",
       "input_placeholder": "Ask me anything about government schemes..."
     },
     "eligibility": {
@@ -165,6 +170,23 @@
       "upload_button": "Upload Document",
       "select_pdf": "Select PDF File",
       "file_selected": "File format: PDF"
+    },
+    "about": {
+      "title": "Empowering Citizens, One Scheme at a Time",
+      "subtitle": "GovAssist AI is your dedicated companion in navigating the complex landscape of government welfare. We believe every citizen deserves easy access to the support they are entitled to.",
+      "mission_title": "Our Mission",
+      "mission_desc": "To simplify the discovery and application process for government schemes through cutting-edge AI technology.",
+      "how_it_works_title": "How It Works",
+      "step1_title": "Profile Analysis",
+      "step1_desc": "Our AI assistant analyzes your profile information to understand your unique circumstances.",
+      "step2_title": "Instant Matching",
+      "step2_desc": "We instantly match your profile against thousands of state and central government schemes.",
+      "step3_title": "Eligibility Prediction",
+      "step3_desc": "Get precise eligibility scores and understand exactly why you qualify for specific schemes.",
+      "step4_title": "Guided Application",
+      "step4_desc": "Our AI provides step-by-step guidance, helping you prepare documentation and complete applications.",
+      "cta_title": "Ready to Start?",
+      "cta_desc": "Join GovAssist AI today and discover the benefits waiting for you."
     }
   },
   "hi": {
@@ -219,8 +241,13 @@
       "ask_income_prompt": "आपकी वार्षिक पारिवारिक आय क्या है?",
       "ask_occupation": "आपका व्यवसाय क्या है?",
       "ask_education": "आपका उच्चतम शिक्षा स्तर क्या है?",
+      "ask_aadhar": "कृपया पहचान सत्यापन के लिए अपना 12 अंकों का आधार नंबर दर्ज करें।",
+      "invalid_aadhar": "आपके द्वारा दर्ज किया गया आधार नंबर अमान्य है। कृपया ठीक 12 अंक दर्ज करें।",
       "analysis_complete": "विश्लेषण पूरा हुआ! मुझे {count} योजनाएं मिलीं जिनके लिए आप पात्र हैं। आप उन्हें अपनी स्क्रीन के दाईं ओर देख सकते हैं।",
-      "apply_help": "बेहतरीन विकल्प! मैंने दाईं ओर **{name}** के लिए आवेदन पोर्टल खोल दिया है। मैं हर कदम पर आपका मार्गदर्शन करूंगा। सबसे पहले, कृपया वहां सूचीबद्ध आवश्यक दस्तावेजों की समीक्षा करें।"
+      "apply_help": "बेहतरीन विकल्प! मैंने दाईं ओर **{name}** के लिए आवेदन पोर्टल खोल दिया है। मैं हर कदम पर आपका मार्गदर्शन करूंगा। सबसे पहले, कृपया वहां सूचीबद्ध आवश्यक दस्तावेजों की समीक्षा करें।",
+      "ask_upload_docs": "आपकी पात्रता को सटीक रूप से निर्धारित करने के लिए, कृपया दाईं ओर दी गई चेकलिस्ट में अपना आधार कार्ड और आय प्रमाण पत्र अपलोड करें। मैं उनका आपके लिए विश्लेषण करूंगा।",
+      "processing_docs": "मैं आपकी प्रोफ़ाइल जानकारी निकालने के लिए आपके दस्तावेज़ों का विश्लेषण कर रहा हूँ...",
+      "docs_processed": "मैंने आपके दस्तावेज़ों को सफलतापूर्वक संसाधित कर लिया है! मैंने आपकी प्रोफ़ाइल अपडेट कर दी है और अब मैं पात्रता विश्लेषण चला रहा हूँ।"
     },
     "eligibility": {
       "title": "पात्रता जांच",
@@ -284,6 +311,23 @@
       "upload_button": "दस्तावेज़ अपलोड करें",
       "select_pdf": "पीडीएफ फाइल चुनें",
       "file_selected": "फ़ाइल प्रारूप: पीडीएफ"
+    },
+    "about": {
+      "title": "नागरिकों को सशक्त बनाना, एक समय में एक योजना",
+      "subtitle": "GovAssist AI सरकारी कल्याण के जटिल परिदृश्य को नेविगेट करने में आपका समर्पित साथी है। हमारा मानना ​​है कि प्रत्येक नागरिक उन सहायता तक आसान पहुँच का हकदार है जिसके वे हकदार हैं।",
+      "mission_title": "हमारा मिशन",
+      "mission_desc": "अत्याधुनिक एआई तकनीक के माध्यम से सरकारी योजनाओं की खोज और आवेदन प्रक्रिया को सरल बनाना।",
+      "how_it_works_title": "यह कैसे काम करता है",
+      "step1_title": "प्रोफ़ाइल विश्लेषण",
+      "step1_desc": "हमारा एआई सहायक आपकी विशिष्ट परिस्थितियों को समझने के लिए आपकी प्रोफ़ाइल जानकारी का विश्लेषण करता है।",
+      "step2_title": "त्वरित मिलान",
+      "step2_desc": "हम आपकी प्रोफ़ाइल का हजारों राज्य और केंद्र सरकार की योजनाओं से तुरंत मिलान करते हैं।",
+      "step3_title": "पात्रता भविष्यवाणी",
+      "step3_desc": "सटीक पात्रता स्कोर प्राप्त करें और ठीक से समझें कि आप विशिष्ट योजनाओं के लिए क्यों पात्र हैं।",
+      "step4_title": "निर्देशित आवेदन",
+      "step4_desc": "हमारा एआई चरण-दर-चरण मार्गदर्शन प्रदान करता है, जिससे आपको दस्तावेज़ तैयार करने और आवेदन पूरा करने में मदद मिलती है।",
+      "cta_title": "शुरू करने के लिए तैयार हैं?",
+      "cta_desc": "आज ही GovAssist AI से जुड़ें और अपने लिए प्रतीक्षாரत लाभों की खोज करें।"
     }
   },
   "ta": {
@@ -420,8 +464,13 @@
       "ask_income_prompt": "உங்கள் ஆண்டு குடும்ப வருமானம் என்ன?",
       "ask_occupation": "உங்கள் தொழில் என்ன?",
       "ask_education": "உங்கள் உயர்ந்த கல்வி நிலை என்ன?",
+      "ask_aadhar": "அடையாள சரிபார்ப்புக்காக உங்கள் 12 இலக்க ஆதார் எண்ணை உள்ளிடவும்.",
+      "invalid_aadhar": "நீங்கள் உள்ளிட்ட ஆதார் எண் தவறானது. தயவுசெய்து சரியாக 12 இலக்கங்களை உள்ளிடவும்.",
       "analysis_complete": "பகுப்பாய்வு முடிந்தது! நீங்கள் தகுதியுள்ள {count} திட்டங்களை நான் கண்டறிந்துள்ளேன். உங்கள் திரையின் வலது பக்கத்தில் அவற்றைக் காணலாம்.",
-      "apply_help": "சிறந்த தேர்வு! வலது பக்கத்தில் **{name}** க்கான விண்ணப்ப போர்ட்டலைத் திறந்துள்ளேன். ஒவ்வொரு அடியிலும் நான் உங்களுக்கு வழிகாட்டுவேன். முதலில், அங்கு பட்டியலிடப்பட்டுள்ள தேவையான ஆவணங்களை மதிப்பாய்வு செய்யவும்."
+      "apply_help": "சிறந்த தேர்வு! வலது பக்கத்தில் **{name}** க்கான விண்ணப்ப போர்ட்டலைத் திறந்துள்ளேன். ஒவ்வொரு அடியிலும் நான் உங்களுக்கு வழிகாட்டுவேன். முதலில், அங்கு பட்டியலிடப்பட்டுள்ள தேவையான ஆவணங்களை மதிப்பாய்வு செய்யவும்.",
+      "ask_upload_docs": "உங்கள் தகுதியைத் துல்லியமாகத் தீர்மானிக்க, வலதுபுறத்தில் உள்ள சரிபார்ப்புப் பட்டியலில் உங்கள் ஆதார் அட்டை மற்றும் வருமானச் சான்றிதழைப் பதிவேற்றவும். நான் அவற்றை உங்களுக்காகப் பகுப்பாய்வு செய்வேன்.",
+      "processing_docs": "உங்கள் சுயவிவரத் தகவலைப் பிரித்தெடுக்க உங்கள் ஆவணங்களை நான் பகுப்பாய்வு செய்கிறேன்...",
+      "docs_processed": "உங்கள் ஆவணங்களை நான் வெற்றிகரமாகச் செயல்படுத்தியுள்ளேன்! உங்கள் சுயவிவரத்தைப் புதுப்பித்துள்ளேன், இப்போது தகுதிப் பகுப்பாய்வைச் செய்கிறேன்."
     },
     "eligibility": {
       "title": "தகுதி சரிபார்ப்பு",
@@ -452,6 +501,23 @@
       "upload_button": "ஆவணத்தை பதிவேற்றவும்",
       "select_pdf": "PDF கோப்பைத் தேர்ந்தெடுக்கவும்",
       "file_selected": "கோப்பு வடிவம்: PDF"
+    },
+    "about": {
+      "title": "குடிமக்களை மேம்படுத்துதல், ஒரு நேரத்தில் ஒரு திட்டம்",
+      "subtitle": "அரசு நலத்திட்டங்களின் சிக்கலான நிலப்பரப்பை வழிநடத்துவதில் GovAssist AI உங்கள் அர்ப்பணிப்புள்ள துணையாகும். ஒவ்வொரு குடிமகனும் தங்களுக்கு உரிமையுள்ள ஆதரவை எளிதாகப் பெற தகுதியுடையவர்கள் என்று நாங்கள் நம்புகிறோம்.",
+      "mission_title": "எங்கள் நோக்கம்",
+      "mission_desc": "அதிநவீன AI தொழில்நுட்பத்தின் மூலம் அரசுத் திட்டங்களைக் கண்டறியும் மற்றும் விண்ணப்பிக்கும் செயல்முறையை எளிதாக்குதல்.",
+      "how_it_works_title": "இது எப்படி வேலை செய்கிறது",
+      "step1_title": "சுயவிவர பகுப்பாய்வு",
+      "step1_desc": "உங்கள் தனித்துவமான சூழ்நிலைகளைப் புரிந்துகொள்ள எங்கள் AI உதவியாளர் உங்கள் சுயவிவரத் தகவலைப் பகுப்பாய்வு செய்கிறார்.",
+      "step2_title": "உடனடி பொருத்தம்",
+      "step2_desc": "ஆயிரக்கணக்கான மாநில மற்றும் மத்திய அரசுத் திட்டங்களுடன் உங்கள் சுயவிவரத்தை நாங்கள் உடனடியாகப் பொருத்துகிறோம்.",
+      "step3_title": "தகுதி கணிப்பு",
+      "step3_desc": "துல்லியமான தகுதி மதிப்பெண்களைப் பெறுங்கள் மற்றும் குறிப்பிட்ட திட்டங்களுக்கு நீங்கள் ஏன் தகுதி பெறுகிறீர்கள் என்பதைத் சரியாகப் புரிந்துகொள்ளுங்கள்.",
+      "step4_title": "வழிகாட்டப்பட்ட விண்ணப்பம்",
+      "step4_desc": "எங்கள் AI படிப்படியான வழிகாட்டுதலை வழங்குகிறது, ஆவணங்களைத் தயாரிக்கவும் விண்ணப்பங்களை முடிக்கவும் உதவுகிறது.",
+      "cta_title": "தொடங்கத் தயாரா?",
+      "cta_desc": "இன்றே GovAssist AI-இல் இணைந்து, உங்களுக்காகக் காத்திருக்கும் நன்மைகளைக் கண்டறியவும்."
     }
   }
 }

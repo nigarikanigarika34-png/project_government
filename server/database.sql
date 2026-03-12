@@ -6,6 +6,13 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
+    aadhar_number VARCHAR(12) UNIQUE,
+    age INT,
+    gender VARCHAR(20),
+    state VARCHAR(100),
+    occupation VARCHAR(255),
+    income BIGINT,
+    education VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

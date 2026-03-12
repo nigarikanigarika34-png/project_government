@@ -84,5 +84,68 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
+// Update Profile
+router.post('/profile', authMiddleware, async (req, res) => {
+  const { aadhar_number, age, gender, state, occupation, income, education } = req.body;
+  const userId = req.user.id;
+
+  try {
+    const db = req.db;
+    
+    // Build update query dynamically based on provided fields
+    const updates = [];
+    const values = [];
+
+    if (aadhar_number !== undefined) {
+      updates.push('aadhar_number = ?');
+      values.push(aadhar_number);
+    }
+    if (age !== undefined) {
+      updates.push('age = ?');
+      values.push(age);
+    }
+    if (gender !== undefined) {
+      updates.push('gender = ?');
+      values.push(gender);
+    }
+    if (state !== undefined) {
+      updates.push('state = ?');
+      values.push(state);
+    }
+    if (occupation !== undefined) {
+      updates.push('occupation = ?');
+      values.push(occupation);
+    }
+    if (income !== undefined) {
+      updates.push('income = ?');
+      values.push(income);
+    }
+    if (education !== undefined) {
+      updates.push('education = ?');
+      values.push(education);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fields provided for update' });
+    }
+
+    values.push(userId);
+    const query = `UPDATE users SET ${updates.join(', ')} WHERE id = ?`;
+
+    await db.execute(query, values);
+    
+    // Fetch updated user
+    const [users] = await db.execute('SELECT id, name, email, aadhar_number, age, gender, state, occupation, income, education FROM users WHERE id = ?', [userId]);
+    
+    res.json({ message: 'Profile updated successfully', user: users[0] });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ error: 'Aadhar number already linked to another account' });
+    }
+    res.status(500).json({ error: 'Internal server error during profile update' });
+  }
+});
+
 module.exports = router;
 module.exports.authMiddleware = authMiddleware;

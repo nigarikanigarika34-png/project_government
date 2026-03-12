@@ -95,7 +95,7 @@ const Schemes: React.FC = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/schemes/save', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/schemes/save`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -115,26 +115,26 @@ const Schemes: React.FC = () => {
   };
 
   return (
-    <div className="pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div className="pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-background transition-colors duration-300">
       {/* Search & Filter Header */}
       <div className="mb-12">
-        <h1 className="text-4xl font-bold text-white dark:text-white light:text-slate-900 mb-4 tracking-tight">{t.nav.schemes}</h1>
-        <p className="text-slate-400 mb-8 max-w-2xl">{t.schemes.subtitle}</p>
+        <h1 className="text-4xl font-bold text-foreground mb-4 tracking-tight">{t.nav.schemes}</h1>
+        <p className="text-foreground/60 mb-8 max-w-2xl">{t.schemes.subtitle}</p>
         
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/40" />
             <input
               type="text"
               placeholder={t.schemes.search_placeholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/10 dark:border-white/10 light:border-slate-200 rounded-2xl py-4 pl-12 pr-12 text-white dark:text-white light:text-slate-900 placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 transition-all shadow-xl"
+              className="w-full bg-card border border-border rounded-2xl py-4 pl-12 pr-12 text-foreground placeholder-foreground/20 focus:outline-none focus:border-cyan-500/50 transition-all shadow-xl"
             />
             <button
               onClick={toggleVoiceSearch}
               className={`absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all ${
-                isListening ? 'bg-red-500 text-white animate-pulse' : 'text-slate-500 hover:text-cyan-400'
+                isListening ? 'bg-red-500 text-white animate-pulse' : 'text-foreground/40 hover:text-cyan-500'
               }`}
             >
               {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -149,7 +149,7 @@ const Schemes: React.FC = () => {
                 className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
                   selectedCategory === cat 
                     ? 'bg-cyan-500 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.3)]' 
-                    : 'bg-slate-900 dark:bg-slate-900 light:bg-slate-100 border-white/10 dark:border-white/10 light:border-slate-200 text-slate-400 hover:border-white/30'
+                    : 'bg-card border-border text-foreground/50 hover:border-foreground/30'
                 }`}
               >
                 {cat}
@@ -168,26 +168,26 @@ const Schemes: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             onClick={() => setSelectedScheme(scheme)}
-            className="bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/5 dark:border-white/5 light:border-slate-200 rounded-3xl p-6 hover:border-cyan-500/30 transition-all group cursor-pointer relative overflow-hidden"
+            className="bg-card border border-border rounded-3xl p-6 hover:border-cyan-500/30 transition-all group cursor-pointer relative overflow-hidden"
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 -mr-16 -mt-16 rounded-full blur-2xl group-hover:bg-cyan-500/10 transition-all"></div>
             
             <div className="flex items-center justify-between mb-4">
-              <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-[10px] font-bold uppercase tracking-widest border border-cyan-500/20">
+              <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-500 text-[10px] font-bold uppercase tracking-widest border border-cyan-500/20">
                 {scheme.category}
               </span>
-              <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="w-4 h-4 text-foreground/20 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
             </div>
             
-            <h3 className="text-lg font-bold text-white dark:text-white light:text-slate-900 mb-3 group-hover:text-cyan-400 transition-colors leading-tight">{scheme.name}</h3>
-            <p className="text-slate-400 text-sm line-clamp-3 mb-6 leading-relaxed">{scheme.description}</p>
+            <h3 className="text-lg font-bold text-foreground mb-3 group-hover:text-cyan-500 transition-colors leading-tight">{scheme.name}</h3>
+            <p className="text-foreground/60 text-sm line-clamp-3 mb-6 leading-relaxed">{scheme.description}</p>
             
-            <div className="grid grid-cols-2 gap-4 pt-6 border-t border-white/5 dark:border-white/5 light:border-slate-100">
-              <div className="flex items-center space-x-2 text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+            <div className="grid grid-cols-2 gap-4 pt-6 border-t border-border">
+              <div className="flex items-center space-x-2 text-[10px] text-foreground/40 uppercase tracking-wider font-bold">
                 <User className="w-3 h-3 text-cyan-500" />
                 <span>{t.schemes.age}: {scheme.minimum_age}-{scheme.maximum_age}</span>
               </div>
-              <div className="flex items-center space-x-2 text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+              <div className="flex items-center space-x-2 text-[10px] text-foreground/40 uppercase tracking-wider font-bold">
                 <IndianRupee className="w-3 h-3 text-emerald-500" />
                 <span>{t.schemes.limit}: ₹{scheme.income_limit.toLocaleString()}</span>
               </div>
@@ -198,11 +198,11 @@ const Schemes: React.FC = () => {
 
       {filteredSchemes.length === 0 && (
         <div className="py-20 text-center">
-          <div className="w-20 h-20 bg-slate-900 dark:bg-slate-900 light:bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-white/5">
-            <Search className="w-8 h-8 text-slate-700" />
+          <div className="w-20 h-20 bg-card rounded-full flex items-center justify-center mx-auto mb-6 border border-border">
+            <Search className="w-8 h-8 text-foreground/20" />
           </div>
-          <h3 className="text-xl font-bold text-white dark:text-white light:text-slate-900 mb-2">{t.schemes.no_results}</h3>
-          <p className="text-slate-500">{t.schemes.no_results_desc}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2">{t.schemes.no_results}</h3>
+          <p className="text-foreground/40">{t.schemes.no_results_desc}</p>
         </div>
       )}
 
@@ -215,84 +215,84 @@ const Schemes: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedScheme(null)}
-              className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+              className="absolute inset-0 bg-background/80 backdrop-blur-md"
             />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-4xl bg-slate-900 dark:bg-slate-900 light:bg-white border border-white/10 dark:border-white/10 light:border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+              className="relative w-full max-w-4xl bg-card border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transition-all duration-300"
             >
               <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar">
                 <button 
                   onClick={() => setSelectedScheme(null)}
-                  className="absolute top-6 right-6 p-2 rounded-full bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-400 hover:text-white dark:hover:text-white light:hover:text-slate-900 hover:bg-white/10 transition-all"
+                  className="absolute top-6 right-6 p-2 rounded-full bg-foreground/5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>
 
                 <div className="mb-8">
-                  <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-bold uppercase tracking-widest border border-cyan-500/20 mb-4">
+                  <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-500 text-xs font-bold uppercase tracking-widest border border-cyan-500/20 mb-4">
                     {selectedScheme.category}
                   </span>
-                  <h2 className="text-3xl font-bold text-white dark:text-white light:text-slate-900 mb-4 leading-tight">{selectedScheme.name}</h2>
-                  <p className="text-slate-400 text-lg leading-relaxed">{selectedScheme.description}</p>
+                  <h2 className="text-3xl font-bold text-foreground mb-4 leading-tight">{selectedScheme.name}</h2>
+                  <p className="text-foreground/60 text-lg leading-relaxed">{selectedScheme.description}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
                   <div className="space-y-6">
-                    <div className="bg-slate-800/50 dark:bg-slate-800/50 light:bg-slate-50 rounded-2xl p-6 border border-white/5 dark:border-white/5 light:border-slate-200">
-                      <h4 className="text-white dark:text-white light:text-slate-900 font-bold mb-4 flex items-center space-x-2">
-                        <FileText className="w-4 h-4 text-cyan-400" />
+                    <div className="bg-foreground/[0.02] rounded-2xl p-6 border border-border">
+                      <h4 className="text-foreground font-bold mb-4 flex items-center space-x-2">
+                        <FileText className="w-4 h-4 text-cyan-500" />
                         <span>{t.schemes.eligibility_criteria}</span>
                       </h4>
                       <ul className="space-y-3">
                         <li className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">{t.schemes.age_range}</span>
-                          <span className="text-slate-200 dark:text-slate-200 light:text-slate-700 font-medium">{selectedScheme.minimum_age} - {selectedScheme.maximum_age} {t.schemes.age}</span>
+                          <span className="text-foreground/40">{t.schemes.age_range}</span>
+                          <span className="text-foreground/80 font-medium">{selectedScheme.minimum_age} - {selectedScheme.maximum_age} {t.schemes.age}</span>
                         </li>
                         <li className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">{t.schemes.income_limit}</span>
-                          <span className="text-slate-200 dark:text-slate-200 light:text-slate-700 font-medium">Up to ₹{selectedScheme.income_limit.toLocaleString()} / Year</span>
+                          <span className="text-foreground/40">{t.schemes.income_limit}</span>
+                          <span className="text-foreground/80 font-medium">Up to ₹{selectedScheme.income_limit.toLocaleString()} / Year</span>
                         </li>
                         <li className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">{t.schemes.occupation}</span>
-                          <span className="text-slate-200 dark:text-slate-200 light:text-slate-700 font-medium">{selectedScheme.occupation}</span>
+                          <span className="text-foreground/40">{t.schemes.occupation}</span>
+                          <span className="text-foreground/80 font-medium">{selectedScheme.occupation}</span>
                         </li>
                         <li className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">{t.schemes.education}</span>
-                          <span className="text-slate-200 dark:text-slate-200 light:text-slate-700 font-medium">{selectedScheme.education_required}</span>
+                          <span className="text-foreground/40">{t.schemes.education}</span>
+                          <span className="text-foreground/80 font-medium">{selectedScheme.education_required}</span>
                         </li>
                       </ul>
                     </div>
 
-                    <div className="bg-slate-800/50 dark:bg-slate-800/50 light:bg-slate-50 rounded-2xl p-6 border border-white/5 dark:border-white/5 light:border-slate-200">
-                      <h4 className="text-white dark:text-white light:text-slate-900 font-bold mb-4 flex items-center space-x-2">
-                        <MapPin className="w-4 h-4 text-cyan-400" />
+                    <div className="bg-foreground/[0.02] rounded-2xl p-6 border border-border">
+                      <h4 className="text-foreground font-bold mb-4 flex items-center space-x-2">
+                        <MapPin className="w-4 h-4 text-cyan-500" />
                         <span>{t.schemes.availability}</span>
                       </h4>
-                      <p className="text-slate-300 dark:text-slate-300 light:text-slate-600 text-sm">{selectedScheme.state_availability}</p>
+                      <p className="text-foreground/70 text-sm">{selectedScheme.state_availability}</p>
                     </div>
                   </div>
 
                   <div className="space-y-6">
-                    <div className="bg-slate-800/50 dark:bg-slate-800/50 light:bg-slate-50 rounded-2xl p-6 border border-white/5 dark:border-white/5 light:border-slate-200">
-                      <h4 className="text-white dark:text-white light:text-slate-900 font-bold mb-4 flex items-center space-x-2">
-                        <SparklesIcon className="w-4 h-4 text-cyan-400" />
+                    <div className="bg-foreground/[0.02] rounded-2xl p-6 border border-border">
+                      <h4 className="text-foreground font-bold mb-4 flex items-center space-x-2">
+                        <SparklesIcon className="w-4 h-4 text-cyan-500" />
                         <span>{t.schemes.key_benefits}</span>
                       </h4>
-                      <p className="text-slate-300 dark:text-slate-300 light:text-slate-600 text-sm leading-relaxed">{selectedScheme.benefits}</p>
+                      <p className="text-foreground/70 text-sm leading-relaxed">{selectedScheme.benefits}</p>
                     </div>
 
-                    <div className="bg-slate-800/50 dark:bg-slate-800/50 light:bg-slate-50 rounded-2xl p-6 border border-white/5 dark:border-white/5 light:border-slate-200">
-                      <h4 className="text-white dark:text-white light:text-slate-900 font-bold mb-4 flex items-center space-x-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <div className="bg-foreground/[0.02] rounded-2xl p-6 border border-border">
+                      <h4 className="text-foreground font-bold mb-4 flex items-center space-x-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                         <span>{t.schemes.required_documents}</span>
                       </h4>
                       <div className="flex flex-wrap gap-2">
                         {selectedScheme.documents_required.map((doc: string, i: number) => (
-                          <span key={i} className="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold rounded-lg border border-emerald-500/20">
+                          <span key={i} className="px-3 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold rounded-lg border border-emerald-500/20">
                             {doc}
                           </span>
                         ))}
@@ -313,7 +313,7 @@ const Schemes: React.FC = () => {
                   </a>
                   <button 
                     onClick={() => handleSaveLater(selectedScheme.id)}
-                    className="w-full sm:w-auto px-8 py-4 bg-white/5 dark:bg-white/5 light:bg-slate-100 text-white dark:text-white light:text-slate-900 rounded-2xl font-bold border border-white/10 dark:border-white/10 light:border-slate-200 hover:bg-white/10 transition-all"
+                    className="w-full sm:w-auto px-8 py-4 bg-foreground/5 text-foreground rounded-2xl font-bold border border-border hover:bg-foreground/10 transition-all"
                   >
                     {saveStatus[selectedScheme.id] ? "Saved!" : t.schemes.save_later}
                   </button>

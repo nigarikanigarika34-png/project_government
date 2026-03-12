@@ -9,7 +9,10 @@ export enum ChatState {
   ASK_OCCUPATION = "ASK_OCCUPATION",
   ASK_INCOME = "ASK_INCOME",
   ASK_EDUCATION = "ASK_EDUCATION",
+  ASK_STATE = "ASK_STATE",
+  ASK_AADHAR = "ASK_AADHAR",
   PROCESS_ELIGIBILITY = "PROCESS_ELIGIBILITY",
+  UPLOAD_DOCUMENTS = "UPLOAD_DOCUMENTS",
   SHOW_RESULTS = "SHOW_RESULTS"
 }
 
@@ -28,6 +31,10 @@ export const validateInput = (state: ChatState, input: string): string | null =>
     case ChatState.ASK_INCOME:
       const income = parseInt(input);
       if (isNaN(income) || income < 0) return "invalid_income";
+      break;
+    case ChatState.ASK_AADHAR:
+      const aadhar = input.replace(/\s/g, '');
+      if (aadhar.length !== 12 || isNaN(parseInt(aadhar))) return "invalid_aadhar";
       break;
     default:
       if (!input.trim()) return "Please provide a valid response.";
